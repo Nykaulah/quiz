@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Quiz Vrai / Faux</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e1117;
+    --surface: #181c27;
+    --border: #2a2f42;
+    --text: #eef0f7;
+    --muted: #7a80a0;
+    --accent: #4f8ef7;
+    --green: #22c98a;
+    --green-bg: #0d2e20;
+    --green-border: #1a5c3a;
+    --red: #f25c5c;
+    --red-bg: #2e0d0d;
+    --red-border: #5c1a1a;
+    --gold: #f5c842;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  #app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1.25rem;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; width: 100%; max-width: 520px; animation: fadeUp 0.3s ease; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── MENU ── */
+  .menu-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 8vw, 3rem);
+    color: var(--text);
+    text-align: center;
+    line-height: 1.1;
+    margin-bottom: 0.35rem;
+  }
+  .menu-logo span { color: var(--accent); }
+  .menu-sub {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 2.5rem;
+  }
+  .menu-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 0.85rem;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .menu-card:active { transform: scale(0.98); }
+  .menu-card:hover { border-color: var(--accent); }
+  .menu-card-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    background: rgba(79,142,247,0.12);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+  .menu-card-text h3 { font-size: 1rem; font-weight: 600; margin-bottom: 2px; }
+  .menu-card-text p  { font-size: 0.8rem; color: var(--muted); }
+  .menu-total { text-align: center; color: var(--muted); font-size: 0.78rem; margin-top: 1.25rem; }
+
+  /* ── QUESTION SCREEN ── */
+  .progress-wrap {
+    width: 100%;
+    margin-bottom: 1.25rem;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .progress-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    min-height: 140px;
+    display: flex;
+    align-items: center;
+  }
+  .q-text {
+    font-size: clamp(0.9rem, 3.5vw, 1.05rem);
+    line-height: 1.65;
+    color: var(--text);
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .btn-answer {
+    padding: 1rem;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+  .btn-answer:active:not(:disabled) { transform: scale(0.96); }
+  .btn-answer:disabled { cursor: default; }
+
+  .btn-answer.correct {
+    background: var(--green-bg);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .btn-answer.wrong {
+    background: var(--red-bg);
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .btn-answer.reveal {
+    background: var(--green-bg);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .feedback-box {
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    margin-bottom: 1rem;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .feedback-box.correct { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .feedback-box.wrong   { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-border); }
+  .feedback-box.hidden  { visibility: hidden; }
+
+  .btn-next {
+    width: 100%;
+    padding: 0.9rem;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+    display: none;
+  }
+  .btn-next.visible { display: block; }
+  .btn-next:active { background: var(--surface); }
+
+  /* ── RESULTS ── */
+  .results-wrap { text-align: center; }
+  .results-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.8rem, 7vw, 2.6rem);
+    margin-bottom: 0.25rem;
+  }
+  .results-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 2rem; }
+
+  .score-ring {
+    width: 140px; height: 140px;
+    margin: 0 auto 1.5rem;
+    position: relative;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring-label {
+    position: absolute;
+    inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .score-ring-label .big {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--text);
+  }
+  .score-ring-label .pct {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .grade-badge {
+    display: inline-block;
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.9rem;
+    margin-bottom: 2rem;
+  }
+
+  .results-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.85rem;
+  }
+  .stat-card .val { font-size: 1.6rem; font-weight: 600; }
+  .stat-card .lbl { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .stat-card.good .val { color: var(--green); }
+  .stat-card.bad  .val { color: var(--red); }
+
+  .btn-menu {
+    width: 100%;
+    padding: 0.9rem;
+    border-radius: 14px;
+    border: 1px solid var(--accent);
+    background: rgba(79,142,247,0.1);
+    color: var(--accent);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-menu:active { background: rgba(79,142,247,0.2); }
+
+  /* ── WRONG LIST ── */
+  .wrong-toggle {
+    width: 100%;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    margin: 0.75rem 0 0.5rem;
+    text-align: center;
+    padding: 0.4rem;
+  }
+  .wrong-list { display: none; margin-top: 0.5rem; }
+  .wrong-list.open { display: block; }
+  .wrong-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    text-align: left;
+  }
+  .wrong-item .wq { font-size: 0.82rem; color: var(--muted); line-height: 1.5; margin-bottom: 0.35rem; }
+  .wrong-item .wa { font-size: 0.8rem; color: var(--green); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- MENU -->
+  <div class="screen active" id="screen-menu">
+    <div class="menu-logo">Vrai <span>/</span> Faux</div>
+    <div class="menu-sub" id="menu-sub">Leadership & Comportement organisationnel</div>
+    <div class="menu-card" onclick="startRound(20)">
+      <div class="menu-card-icon">⚡</div>
+      <div class="menu-card-text">
+        <h3>Round rapide</h3>
+        <p>20 questions aléatoires</p>
+      </div>
+    </div>
+    <div class="menu-card" onclick="startRound(100)">
+      <div class="menu-card-icon">🎯</div>
+      <div class="menu-card-text">
+        <h3>Round complet</h3>
+        <p>100 questions — tout le corpus</p>
+      </div>
+    </div>
+    <div class="menu-total" id="menu-total"></div>
+  </div>
+
+  <!-- QUESTION -->
+  <div class="screen" id="screen-question">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="q-counter">1 / 20</span>
+        <span id="q-score">Score : 0</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+    <div class="q-card"><p class="q-text" id="q-text"></p></div>
+    <div class="btn-row">
+      <button class="btn-answer" id="btn-true"  onclick="answer(true)">✓ Vrai</button>
+      <button class="btn-answer" id="btn-false" onclick="answer(false)">✗ Faux</button>
+    </div>
+    <div class="feedback-box hidden" id="feedback"></div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Suivant →</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="screen" id="screen-results">
+    <div class="results-wrap">
+      <div class="results-title">Résultats</div>
+      <div class="results-sub" id="res-sub"></div>
+      <div class="score-ring">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="58" fill="none" stroke="#2a2f42" stroke-width="10"/>
+          <circle cx="70" cy="70" r="58" fill="none" stroke="#4f8ef7" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="364.4" stroke-dashoffset="364.4"
+                  id="ring-circle"/>
+        </svg>
+        <div class="score-ring-label">
+          <span class="big" id="ring-score">0/0</span>
+          <span class="pct" id="ring-pct">0%</span>
+        </div>
+      </div>
+      <div class="grade-badge" id="grade-badge"></div>
+      <div class="results-stats">
+        <div class="stat-card good">
+          <div class="val" id="stat-correct">0</div>
+          <div class="lbl">Correctes</div>
+        </div>
+        <div class="stat-card bad">
+          <div class="val" id="stat-wrong">0</div>
+          <div class="lbl">Incorrectes</div>
+        </div>
+      </div>
+      <button class="btn-menu" onclick="goMenu()">← Retour au menu</button>
+      <button class="wrong-toggle" id="wrong-toggle" onclick="toggleWrong()"></button>
+      <div class="wrong-list" id="wrong-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+  ["« L'utilisation des indices de persuasion est plus efficace lorsque l'interlocuteur est fatigué » est un énoncé qui peut être investigué de manière empirique.",true],
+  ["Le biais rétrospectif (hindsight bias) s'explique par le fait que les individus surestiment rétrospectivement l'apparition d'un événement une fois que l'événement est survenu.",false],
+  ["L'une des principales caractéristiques de la méthode scientifique est que les résultats d'une étude ne doivent pas être falsifiables.",false],
+  ["La diffusion de la responsabilité survient fréquemment dans les structures holacratiques.",true],
+  ["Avoir un comportement de dominance permet d'influencer autrui et ce type de pouvoir s'appelle pouvoir légitime.",false],
+  ["Les deux éléments essentiels qui composent les théories comportementales du leadership sont la production de l'employé et sa considération.",false],
+  ["Au sein d'une entreprise, une hiérarchie stable favorise la performance du groupe dans toutes les situations.",false],
+  ["Si votre supérieur vous offre un bonus de fin d'année pour votre excellente performance, on dira qu'il a un pouvoir légitime.",false],
+  ["La renaissance des théories des traits de personnalité dans les années 2000 n'a été possible que grâce au développement d'une nouvelle technique statistique, la méta-analyse.",false],
+  ["Les dirigeants peuvent être à la fois orientés vers les tâches et vers les personnes. Ces deux catégories ne s'excluent pas mutuellement et il est donc possible d'être à la fois l'un et l'autre.",true],
+  ["Vous êtes à la tête d'un groupe de travail qui cherche des solutions pour le réchauffement climatique. Vous proposez à vos collègues de faire une activité afin de remettre en question l'utilisation des stratégies de gestion du réchauffement climatique utilisées jusqu'à présent. En faisant ça, vous utilisez un style de leadership transformationnel et vous vous basez sur la stimulation intellectuelle.",true],
+  ["Un leader qui montre de l'optimisme et de l'enthousiasme peut être catégorisé comme utilisant l'influence idéalisée du leadership transformationnel.",false],
+  ["Un style de leadership laisser-faire est moins efficace qu'un style de leadership transactionnel actif.",true],
+  ["La validité incrémentielle permet d'améliorer la prédiction des performances du leader.",false],
+  ["Une leader qui formule une stratégie claire, visionnaire, et dont les objectifs sont ambitieux fait preuve d'un leadership transformationnel.",false],
+  ["Le leadership instrumental nécessite une attention particulière à l'environnement et aux résultats des subordonnés.",true],
+  ["Le leadership instrumental n'ajoute pas de validité supplémentaire au lien entre le leadership transformationnel et les performances du dirigeant.",false],
+  ["L'efficacité d'un leader est plus élevée lorsqu'il utilise les récompenses contingentes en comparaison à un style de leadership transformationnel.",false],
+  ["Lors de l'évaluation des performances d'un leader, il est toujours préférable d'utiliser une évaluation objective plutôt qu'une évaluation subjective.",false],
+  ["Quand un leader dit : « Si vous gagnez ce client, je vais vous donner la responsabilité du projet … », il utilise les récompenses contingentes dans son style de leadership.",true],
+  ["« Je pense que, je pense que, pardon mais euh…, sur le sujet des engrais, l'approche qu'on a, et j'entends ce que vous dites et c'est très juste… » Ceci est un exemple du doute selon le langage impuissant.",false],
+  ["« Si l'on recherche un peu plus d'information, on pourrait peut-être y arriver même si je ne suis pas certain du résultat. » Ceci est un exemple de clause de non-responsabilité selon le langage impuissant.",true],
+  ["Le modèle interactionnel de la communication permet d'expliquer que certaines blagues ne produisent pas du rire chez tous les spectateurs, surtout chez ceux dont l'origine n'est pas similaire à celle de l'oratrice.",false],
+  ["Les leaders à succès passent une proportion de leur temps plus grande à prendre des décisions que les leaders ayant le moins de succès.",true],
+  ["Dans une culture à forte contextualisation, un même énoncé a besoin d'indices supplémentaires pour être compris par le récepteur.",true],
+  ["« Pour améliorer le quotidien de nombreuses personnes dans le besoin, il faut mettre en place des mesures drastiques. Il faut améliorer la quantité de ressources allouées à cette problématique. Il faut aussi sensibiliser la population et favoriser l'intégration de ces personnes. » Ceci est un exemple de répétition.",false],
+  ["« Souvenez-vous, souvenez-vous du 5 novembre, de la poudre à canon, des trahisons et conspirations. » Ceci est un exemple d'anecdote.",false],
+  ["« Lors de mes voyages au travers des Caraïbes, j'ai rencontré des populations qui n'avaient que très peu de ressources. Pourtant, ces populations parviennent à survivre. Ce n'est pas la quantité qui permet de se développer, mais l'efficience dans l'utilisation des ressources. Si eux y sont arrivés, nous y arriverons aussi. » Ceci est un exemple de confiance vis-à-vis des objectifs.",true],
+  ["Les suiveurs adoptent la vision du leader dans le cadre d'un leadership charismatique ou transformationnel.",true],
+  ["Lors de la structuration d'un discours, l'introduction doit comprendre un « appel à l'action ».",false],
+  ["Demander une grande faveur puis demander une plus petite faveur est un exemple de la technique du pied dans la porte.",false],
+  ["Un employé vient d'apprendre que son département informatique lui fournira un ordinateur pour ses tâches administratives. Il a le choix entre trois modèles dont l'un est recommandé par le département pour sa facilité d'utilisation. Il décide de choisir cet ordinateur sur la base de cette recommandation. L'employé a utilisé une heuristique pour faire son choix.",true],
+  ["Flatter un individu augmente sa propension à coopérer grâce au mécanisme de la voie centrale.",false],
+  ["Pour des thématiques qui vous sont importantes, la qualité des arguments est un facteur qui va influencer votre manière de penser.",true],
+  ["Les sites de vente en ligne utilisant une politique de premier arrivé-premier servi utilisent le principe de persuasion du côté unique du produit.",false],
+  ["La technique de persuasion du pied dans la porte se base sur le principe de réciprocité.",false],
+  ["Selon le modèle de probabilité d'élaboration, la voie centrale de persuasion est utilisée lorsque les individus ne sont pas motivés ou ne sont pas en mesure de comprendre.",false],
+  ["Selon les principes de la persuasion, la preuve par la masse se base sur les effets de l'obéissance.",false],
+  ["Le pouvoir d'autorité est une heuristique de persuasion.",false],
+  ["Un style de leadership authentique est en général plus efficace que les autres styles de leadership vus en cours.",false],
+  ["L'évaluation défavorable dans un feedback est facilement acceptée lorsque les subordonnés choisissent le candidat.",false],
+  ["Le « management by objectives » récompense et sanctionne l'avancée des collaborateurs vers l'objectif.",true],
+  ["Afin de faciliter un entretien de feedback, on proposera aux collaborateurs d'agender la réunion en amont afin de lui fournir du temps pour se préparer.",true],
+  ["La conscience de soi n'existe que chez l'homme et n'est pas possible chez les animaux.",false],
+  ["Pour un feedback à 360 degrés, le contenu du questionnaire que vous remplissez à votre sujet doit contenir des questions différentes de celles posées aux personnes qui vous évaluent.",false],
+  ["Dans le cas d'un feedback à 360 degrés, le candidat choisit généralement la personne qui l'évalue.",true],
+  ["L'entretien annuel de collaboration est souvent plus négatif que ce que pensent réellement les supérieurs.",false],
+  ["Lorsque vous donnez un feedback négatif, il est bon de se concentrer sur les intentions de la personne plutôt que sur son comportement.",false],
+  ["C'est le niveau de stress subjectif qui détermine les conséquences négatives, et non le stress objectif.",true],
+  ["Une employée vient d'être embauchée dans une entreprise. Elle fait face à une charge de travail importante pour laquelle elle n'est pas encore totalement préparée. Elle a l'impression qu'elle gère la situation et n'est pas impactée par la charge de travail. Cette employée ressent donc un stress objectif, mais pas subjectif.",false],
+  ["Le grit est une compétence qui se développe au cours du temps et permet aux leaders de devenir plus charismatique si c'est un de ses buts.",true],
+  ["Considérer que l'apprentissage est une composante essentielle de la progression favorise le développement du grit chez les leaders.",true],
+  ["Dans des hiérarchies stables, des études montrent que les leaders ressentent moins de stress que les non-leaders et que leurs niveaux de stress physiologique, tels que l'hormone cortisol, sont moins élevés.",true],
+  ["Il existe une corrélation entre le « Grit » et l'intelligence.",false],
+  ["Un orateur qui voit un modèle du même sexe augmentera son temps de parole. Cela est vrai pour les hommes comme pour les femmes.",false],
+  ["Le self-leadership est une composante du leadership charismatique, car elle permet au leader de motiver les subordonnés.",false],
+  ["Si un individu parvient à reconnaître correctement les traits et états d'autrui, on peut dire qu'il a de la sensibilité interpersonnelle.",true],
+  ["Une personne qui parle plus vite, a une voix plus grave, et fait plus d'interruptions est perçue comme quelqu'un avec plus de pouvoir.",true],
+  ["Lors d'une réunion de travail dans votre nouvelle équipe, vous observez qu'une collègue a des contacts visuels fréquents avec les autres participants. D'ailleurs, lorsqu'elle parle, sa voix n'est pas du tout monotone. Vous en concluez qu'elle a du pouvoir dans l'équipe. Vous avez fait preuve de sensibilité interpersonnelle.",false],
+  ["L'attractivité, la taille, la voix et la marque des vêtements portés sont utilisés comme indices de statut.",false],
+  ["Selon le modèle de lentille de Brunswick (1956), les premières impressions sont généralement correctes.",false],
+  ["La tâche de perception interpersonnelle (IPT) et la tâche WIPS sont des tests de performance utilisés pour mesurer le niveau de sensibilité interpersonnelle d'un individu.",true],
+  ["Selon la théorie des attentes de statut (EST), les attentes concernant la contribution de chaque membre du groupe peuvent créer une prophétie auto-réalisatrice.",true],
+  ["Selon la théorie des attentes de statut (EST), les groupes homogènes forment des hiérarchies en fonction d'indices de statut externes.",false],
+  ["Dans un groupe de personnes qui ne se connaissent pas, chaque personne reçoit aléatoirement une casquette avec un trait de personnalité marqué dessus. Les personnes ne connaissent pas le trait marqué sur leur casquette, mais les autres membres du groupe le voient. Les traits de personnalité marqués sur les casquettes vont amener les membres du groupe à avoir des attentes différentes concernant le comportement de chaque membre.",true],
+  ["En réalisant un entretien structuré, c'est-à-dire qui respecte la même structure, quels que soient les candidats, on minimise les probabilités d'apparition de biais implicites.",true],
+  ["Le racisme est un problème majeur qui s'explique par l'effet d'homogénéisation. Les personnes racistes pensent de la même manière et leur perception de l'exogroupe est homogène.",false],
+  ["Une perception réduite de la variabilité exogroupe limite le chevauchement réel entre la variabilité exogroupe et endogroupe.",true],
+  ["La valence des caractéristiques de l'endogroupe est négative.",false],
+  ["Un stéréotype est différent d'un préjugé car les réactions sont différentes : l'une est émotionnelle et l'autre comportementale.",false],
+  ["Les stéréotypes sont une heuristique utilisée pour la sélection du personnel lors d'un premier entretien d'embauche.",true],
+  ["Selon la théorie de l'identité sociale, les stéréotypes peuvent provenir de la catégorisation sociale et de l'identité sociale.",true],
+  ["Il ne suffit pas de connaître les stéréotypes de genre dans notre culture pour qu'ils influencent nos perceptions et nos comportements.",false],
+  ["L'exagération et la valence sont des caractéristiques clés des stéréotypes.",true],
+  ["Selon la théorie des stéréotypes, les gens perçoivent leur propre groupe comme moins diversifié que d'autres groupes auxquels ils n'appartiennent pas.",false],
+  ["Il y a toujours une part de vérité derrière les stéréotypes.",false],
+  ["L'une des manifestations des préjugés implicites est que nous percevons et évaluons le même comportement différemment, en fonction de la personne qui le manifeste.",true],
+  ["Le test d'association implicite est une méthode basée sur un questionnaire pour mesurer les préjugés implicites.",false],
+  ["La désindividualisation est un moyen de briser les associations stéréotypées et habituelles et donc de surmonter les préjugés.",false],
+  ["Au cours du temps, la proportion de répondants considérant les femmes et hommes égaux en termes de compétence a largement augmenté.",true],
+  ["La proportion de répondants dont l'évaluation de la caractéristique « agency » est stéréotypique des hommes est plus faible en 2020 que celle associée aux femmes en 1945.",false],
+  ["Le modèle du lack of fit permet d'expliquer pourquoi une femme serait sous-évaluée lors d'un entretien d'embauche lorsque ce poste concerne une position de manager.",true],
+  ["La menace du stéréotype influence la catégorie auto-évaluation dans le modèle du lack of fit.",false],
+  ["L'explication la plus plausible de l'écart salarial entre les hommes et les femmes est que les femmes ne demandent pas autant d'argent que les hommes.",false],
+  ["Les femmes dirigeantes sont évaluées de manière particulièrement positive lorsqu'elles adoptent un style de leadership masculin.",false],
+  ["Selon le modèle du « Lack of fit », la cohérence ou l'incohérence entre les attributs d'un individu et les attentes ou les stéréotypes peut conduire à un comportement d'autolimitation et à la discrimination.",true],
+  ["Fournir des explications externes à l'anxiété est un moyen de réduire la menace des stéréotypes.",true],
+  ["Les femmes sont plus susceptibles d'être perçues comme des leaders qui utilisent le style de leadership « Laissez-faire » que les hommes.",false],
+  ["Deux méta-analyses montrent que la diversité des sexes au sein du conseil d'administration a un effet sur les performances des entreprises.",false],
+  ["Dans une situation où une leader a un statut élevé, le fait d'avoir du pouvoir ou de ne pas avoir de pouvoir n'a pas d'influence sur les conflits interpersonnels.",true],
+  ["Les leaders ont tendance à garder à l'esprit les conseils des experts pour améliorer leur compétitivité et augmenter la confiance en leurs propres idées.",false],
+  ["La construction du pouvoir et la corruption qui en découle dépend des opportunités et de la responsabilité de l'institution.",false],
+  ["Lors du gala de fin d'année, vous arrivez habillé.e de manière informelle. Vous remarquez dès l'entrée que tous les autres participants sont habillés de manière formelle et vous n'avez pas été tenu au courant. Vous décidez de retourner vous changer pour respecter le code vestimentaire. Vous avez agi de cette manière sous l'influence sociale informative.",true],
+  ["Lors d'une réunion, on vous demande d'aller chercher des verres supplémentaires pour les invités de la société concurrente. Vous devez choisir parmi les verres marrons ou les verres violets et vous ne savez pas quoi faire. Vous choisissez finalement des verres de couleur marron car vous avez vu que la table ne contient que des verres marrons. Vous respectez la norme, il s'agit donc d'une influence sociale normative.",false],
+  ["Les personnes orientées vers l'échange se comportent de manière moins égoïste, car elles pensent qu'elles peuvent donner aux autres sans nécessairement toujours recevoir quelque chose en retour.",false],
+  ["La déshumanisation peut avoir des effets positifs.",true],
+  ["Le perfectionnisme est un comportement approprié pour les dirigeants, et ceux qui en font preuve sont moins susceptibles de devenir des dirigeants destructeurs.",false],
+  ["Le fait d'avoir du pouvoir sans prestige diminue les conflits avec les autres.",false],
+  ["Les termes obéissance et conformité renvoient au même phénomène.",false],
+  ["Vous voulez vous faire couper les cheveux de manière inhabituelle, mais vous craignez que les autres se moquent de vous. Dans ce cas, vous avez été affecté par une influence sociale informative.",false]
+];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let pool = [], idx = 0, score = 0, total = 0, wrongItems = [], answered = false;
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function $(id) { return document.getElementById(id); }
+
+// ── Init ───────────────────────────────────────────────────────────────────
+$('menu-total').textContent = `${QUESTIONS.length} questions disponibles`;
+
+// ── Start ──────────────────────────────────────────────────────────────────
+function startRound(n) {
+  pool       = shuffle(QUESTIONS).slice(0, Math.min(n, QUESTIONS.length));
+  total      = pool.length;
+  idx        = 0;
+  score      = 0;
+  wrongItems = [];
+  renderQuestion();
+  show('screen-question');
+}
+
+// ── Render question ────────────────────────────────────────────────────────
+function renderQuestion() {
+  answered = false;
+  const [q] = pool[idx];
+  $('q-text').textContent = q;
+  $('q-counter').textContent = `${idx + 1} / ${total}`;
+  $('q-score').textContent = `Score : ${score}`;
+  $('progress-fill').style.width = `${(idx / total) * 100}%`;
+
+  const btnT = $('btn-true'), btnF = $('btn-false');
+  btnT.className = 'btn-answer'; btnF.className = 'btn-answer';
+  btnT.disabled = false; btnF.disabled = false;
+
+  const fb = $('feedback');
+  fb.className = 'feedback-box hidden';
+  fb.textContent = '';
+
+  $('btn-next').classList.remove('visible');
+}
+
+// ── Answer ─────────────────────────────────────────────────────────────────
+function answer(val) {
+  if (answered) return;
+  answered = true;
+
+  const [q, correct] = pool[idx];
+  const right = val === correct;
+  if (right) score++;
+
+  const btnT = $('btn-true'), btnF = $('btn-false');
+  btnT.disabled = true; btnF.disabled = true;
+
+  if (right) {
+    (val ? btnT : btnF).classList.add('correct');
+  } else {
+    (val ? btnT : btnF).classList.add('wrong');
+    (!val ? btnT : btnF).classList.add('reveal');
+    wrongItems.push([q, correct]);
+  }
+
+  const fb = $('feedback');
+  fb.className = 'feedback-box ' + (right ? 'correct' : 'wrong');
+  fb.textContent = right ? '✓ Correct !' : `✗ Incorrect — La bonne réponse est : ${correct ? 'Vrai' : 'Faux'}`;
+
+  const nextBtn = $('btn-next');
+  nextBtn.classList.add('visible');
+  nextBtn.textContent = idx < total - 1 ? 'Suivant →' : 'Voir les résultats →';
+}
+
+// ── Next ───────────────────────────────────────────────────────────────────
+function nextQuestion() {
+  idx++;
+  if (idx >= total) { showResults(); return; }
+  renderQuestion();
+}
+
+// ── Results ────────────────────────────────────────────────────────────────
+function showResults() {
+  const pct = Math.round((score / total) * 100);
+  $('progress-fill').style.width = '100%';
+
+  $('ring-score').textContent = `${score}/${total}`;
+  $('ring-pct').textContent   = `${pct}%`;
+
+  const circ = 2 * Math.PI * 58;
+  const offset = circ * (1 - pct / 100);
+  $('ring-circle').style.strokeDashoffset = offset;
+  $('ring-circle').style.stroke = pct >= 70 ? 'var(--green)' : pct >= 50 ? 'var(--gold)' : 'var(--red)';
+
+  const grades = [
+    [90, '🏆 Excellent !'],
+    [75, '🎯 Très bien !'],
+    [60, '👍 Pas mal !'],
+    [45, '📚 Continue à réviser.'],
+    [0,  '😬 Retourne aux notes !']
+  ];
+  $('grade-badge').textContent = grades.find(([t]) => pct >= t)[1];
+
+  $('res-sub').textContent = `${total} questions — ${pct}% de réussite`;
+  $('stat-correct').textContent = score;
+  $('stat-wrong').textContent   = total - score;
+
+  const wt = $('wrong-toggle');
+  const wl = $('wrong-list');
+  if (wrongItems.length === 0) {
+    wt.style.display = 'none';
+  } else {
+    wt.style.display = '';
+    wt.textContent = `Voir les ${wrongItems.length} erreur${wrongItems.length > 1 ? 's' : ''} ▾`;
+    wl.innerHTML = wrongItems.map(([q, a]) =>
+      `<div class="wrong-item"><div class="wq">${q}</div><div class="wa">✓ ${a ? 'Vrai' : 'Faux'}</div></div>`
+    ).join('');
+    wl.classList.remove('open');
+  }
+
+  show('screen-results');
+}
+
+function toggleWrong() {
+  const wl = $('wrong-list');
+  const wt = $('wrong-toggle');
+  wl.classList.toggle('open');
+  wt.textContent = wl.classList.contains('open')
+    ? `Masquer les erreurs ▴`
+    : `Voir les ${wrongItems.length} erreur${wrongItems.length > 1 ? 's' : ''} ▾`;
+}
+
+function goMenu() { show('screen-menu'); }
+</script>
+</body>
+</html>
