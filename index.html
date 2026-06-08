@@ -591,11 +591,11 @@ function showResults() {
   $('ring-circle').style.stroke = pct >= 70 ? 'var(--green)' : pct >= 50 ? 'var(--gold)' : 'var(--red)';
 
   const grades = [
-    [90, '🏆 Excellent !'],
-    [75, '🎯 Très bien !'],
-    [60, '👍 Pas mal !'],
-    [45, '📚 Continue à réviser.'],
-    [0,  '😬 Retourne aux notes !']
+    [90, '🏆 Futur assistant !'],
+    [75, '🎯 Bg !'],
+    [60, '👍 Tkt ça va le faire !'],
+    [45, '📚 Force à toi'],
+    [0,  '😬 Là cest chaud frérot !']
   ];
   $('grade-badge').textContent = grades.find(([t]) => pct >= t)[1];
 
